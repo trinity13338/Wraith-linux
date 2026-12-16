@@ -9,7 +9,7 @@ license=('GPL-3.0-or-later' 'MPL-2.0')
 depends=('gcc-libs' 'glibc' 'dbus' 'libcap' 'polkit' 'libxkbcommon' 'wayland' 'libglvnd' 'hicolor-icon-theme')
 optdepends=('libx11: X11 sessions' 'libxcursor: X11 sessions' 'libxrandr: X11 sessions' 'libxi: X11 sessions'
             'kconfig: system proxy on KDE Plasma' 'gsettings-desktop-schemas: system proxy on GNOME'
-            'xdg-utils: opening links and folders')
+            'xdg-utils: opening links and folders' 'ffmpeg: video backgrounds')
 provides=('wraith' 'wraith-vpn')
 conflicts=('wraith-vpn')
 install=wraith-vpn.install

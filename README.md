@@ -2,7 +2,7 @@
 
 Native Linux VPN client in Rust (egui) for VLESS / VMess / Trojan / Shadowsocks / Hysteria2 / WireGuard on **Xray-core**. This is the Linux edition of Wraith for Windows and [Wraith for Android](https://github.com/trinity13338/Wraith-android).
 
-> Русский: Wraith для Linux — нативный клиент на Rust на ядре Xray. Он понимает подписки (с заголовками Happ), JSON Xray и авто-конфиги с балансировщиками. Язык интерфейса — русский или английский, по локали системы. Работает в режимах системного прокси (KDE / GNOME) и TUN, на Wayland и X11. С версии 0.13 интерфейс и возможности перенесены из Wraith для Android: живой фон или своё фото, акцентные цвета, приветствие, внешний IP и задержка через туннель, статистика по дням, которая никуда не отправляется.
+> Русский: Wraith для Linux — нативный клиент на Rust на ядре Xray. Он понимает подписки (с заголовками Happ), JSON Xray и авто-конфиги с балансировщиками. Язык интерфейса — русский или английский, по локали системы. Работает в режимах системного прокси (KDE / GNOME) и TUN, на Wayland и X11. С версии 0.13 интерфейс и возможности перенесены из Wraith для Android: градиент, звёздное небо, фото или видео, акцентные цвета, приветствие, внешний IP и задержка через туннель, статистика по дням, которая никуда не отправляется.
 
 <p>
 <img src="docs/screens/home-connected.png" width="240">
@@ -10,6 +10,8 @@ Native Linux VPN client in Rust (egui) for VLESS / VMess / Trojan / Shadowsocks 
 <img src="docs/screens/stats.png" width="240">
 <img src="docs/screens/settings.png" width="240">
 </p>
+
+Для видеофона нужен FFmpeg. Wraith ищет `ffmpeg` рядом с приложением и в PATH. Выберите **Настройки → Фон, цвета и приветствие → Видео**. В том же меню можно включить «Космос».
 
 ## Download
 
@@ -25,7 +27,8 @@ From the [releases](https://github.com/trinity13338/Wraith-linux/releases/latest
 ## Features
 
 - **The Android app's interface (0.13).**
-  - Your own photo as the background (blur and dimming), or a live gradient that reacts to the connection.
+  - In **Settings → Background, colours and greeting**, choose a live gradient, Space, a photo or a video. The stars in Space drift slowly on black and accelerate in a new direction on each connection.
+  - For video backgrounds, install FFmpeg so `ffmpeg` is on PATH or place it next to Wraith. Choose an MP4, M4V, MOV, WebM, MKV or AVI file. Wraith saves a local copy and loops it silently at 24 fps. Adjust the dimming in the same menu. Switching backgrounds keeps your saved photo and clip.
   - Accent colours: presets, the colour of your photo, or the desktop's accent (KDE / GNOME).
   - A greeting, live stats in a fixed grid (time, exit IP, delay through the tunnel, speed), a connect button with packets running through it at the speed of the traffic, and a floating tab bar: Home, Servers, Statistics, Settings.
 - **Statistics that stay on the computer.** Live speed chart, this session, and daily totals for the last 14 days in `traffic.json`. Nothing is uploaded.
@@ -36,7 +39,7 @@ From the [releases](https://github.com/trinity13338/Wraith-linux/releases/latest
 - **System proxy and TUN** as independent switches; both are on by default.
   - System proxy: KDE Plasma (`kioslaverc`) and GNOME and its relatives (`gsettings`). The previous setting is saved and restored after a disconnect, a crash or a logout.
   - TUN: the `wraith0` interface. Xray adds the routes itself and binds its own connections to the physical interface. Routing rules can match programs.
-- **Latency checks through the proxy.**
+- **Latency checks through the proxy.** Each row shows its result as soon as it finishes.
   - Every server of an auto config is checked, and the best result counts.
   - Keep-alive mode measures the server round trip without the handshake.
   - TCP and ICMP checks are available too.

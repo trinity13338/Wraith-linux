@@ -25,6 +25,7 @@ pkgbase = wraith-vpn
 	optdepends = kconfig: system proxy on KDE Plasma
 	optdepends = gsettings-desktop-schemas: system proxy on GNOME
 	optdepends = xdg-utils: opening links and folders
+	optdepends = ffmpeg: video backgrounds
 	provides = wraith
 	conflicts = wraith-vpn-bin
 	options = !lto

@@ -6,6 +6,8 @@
 
 pub mod app;
 pub mod backdrop;
+mod space;
+mod video;
 pub mod dialog;
 pub mod flags;
 pub mod icon;

@@ -11,7 +11,7 @@ depends=('gcc-libs' 'glibc' 'dbus' 'libcap' 'polkit' 'libxkbcommon' 'wayland' 'l
 makedepends=('cargo')
 optdepends=('libx11: X11 sessions' 'libxcursor: X11 sessions' 'libxrandr: X11 sessions' 'libxi: X11 sessions'
             'kconfig: system proxy on KDE Plasma' 'gsettings-desktop-schemas: system proxy on GNOME'
-            'xdg-utils: opening links and folders')
+            'xdg-utils: opening links and folders' 'ffmpeg: video backgrounds')
 provides=('wraith')
 conflicts=('wraith-vpn-bin')
 install=wraith-vpn.install
