@@ -11,6 +11,8 @@ mod video;
 mod weather;
 pub mod dialog;
 pub mod flags;
+pub mod glass;
+mod matrix;
 pub mod icon;
 pub mod icons;
 pub mod theme;

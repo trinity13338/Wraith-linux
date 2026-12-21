@@ -3,6 +3,10 @@
 
 use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Stroke, Visuals};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static CJK: AtomicBool = AtomicBool::new(false);
+pub fn has_cjk() -> bool { CJK.load(Ordering::Relaxed) }
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct Palette {
@@ -125,27 +129,42 @@ pub fn medium() -> FontFamily { FontFamily::Name("semibold".into()) }
 pub fn icons() -> FontFamily { FontFamily::Name("icons".into()) }
 
 /// The desktop's UI font (+ its medium/semibold) and monospace font, found through fontconfig.
-pub fn install_fonts(ctx: &egui::Context) {
+/// Shared with the Liquid Glass live backdrop, whose off-screen copy must lay text out identically.
+pub fn fonts() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
-    let find = |pattern: &str| -> Option<Vec<u8>> {
-        let path = crate::util::output("fc-match", &["-f", "%{file}", pattern])?;
-        if !(path.ends_with(".ttf") || path.ends_with(".otf") || path.ends_with(".TTF") || path.ends_with(".OTF")) { return None; }
-        std::fs::read(path).ok()
+    let find = |pattern: &str| -> Option<(Vec<u8>, u32)> {
+        let spec = crate::util::output("fc-match", &["-f", "%{file}\n%{index}", pattern])?;
+        let mut lines = spec.lines();
+        let path = lines.next()?.trim().to_string();
+        let index: u32 = lines.next().and_then(|s| s.trim().parse().ok()).unwrap_or(0);
+        let lower = path.to_lowercase();
+        if !(lower.ends_with(".ttf") || lower.ends_with(".otf") || lower.ends_with(".ttc")) { return None; }
+        Some((std::fs::read(path).ok()?, index))
     };
     let mut load = |name: &str, patterns: &[&str]| -> bool {
-        for p in patterns { if let Some(bytes) = find(p) { fonts.font_data.insert(name.into(), Arc::new(FontData::from_owned(bytes))); return true; } }
+        for p in patterns {
+            if let Some((bytes, index)) = find(p) {
+                let mut data = FontData::from_owned(bytes);
+                data.index = index;
+                fonts.font_data.insert(name.into(), Arc::new(data));
+                return true;
+            }
+        }
         false
     };
     let ui = load("ui", &["sans-serif:style=Regular", "sans-serif"]);
     let sb = load("ui-semibold", &["sans-serif:style=Medium", "sans-serif:style=SemiBold", "sans-serif:weight=100", "sans-serif:style=Bold"]);
     let mono = load("mono", &["monospace:style=Regular", "monospace"]);
     let sym = load("symbols", &["Noto Sans Symbols 2", "Noto Sans Symbols"]);
+    // Matrix rain uses katakana when a Japanese-capable font is present.
+    let cjk = load("cjk", &["sans-serif:charset=30a2", "Noto Sans CJK JP"]);
     // Arrows, ∞, ★ and ✓ are missing from some UI fonts (Noto Sans): a font that has them follows.
     let extra = load("fallback", &["sans-serif:charset=2190 2191 2192 2193 221e 2605 2713"]);
     let prop = fonts.families.entry(FontFamily::Proportional).or_default();
     if ui { prop.insert(0, "ui".into()); }
     if extra { prop.insert(if ui { 1 } else { 0 }, "fallback".into()); }
     if sym { prop.push("symbols".into()); }
+    if cjk { prop.push("cjk".into()); }
     let mut semibold = vec![]; if sb { semibold.push("ui-semibold".to_string()); } if ui { semibold.push("ui".into()); }
     semibold.extend(fonts.families[&FontFamily::Proportional].iter().cloned());
     fonts.families.insert(medium(), semibold);
@@ -153,8 +172,12 @@ pub fn install_fonts(ctx: &egui::Context) {
     icon.extend(fonts.families[&FontFamily::Proportional].iter().filter(|n| !icon.contains(n)).cloned().collect::<Vec<_>>());
     fonts.families.insert(icons(), icon);
     if mono { fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "mono".into()); }
-    ctx.set_fonts(fonts);
+    if cjk { fonts.families.entry(FontFamily::Monospace).or_default().push("cjk".into()); }
+    CJK.store(cjk, Ordering::Relaxed);
+    fonts
 }
+
+pub fn install_fonts(ctx: &egui::Context) { ctx.set_fonts(fonts()); }
 
 /// The accent the settings ask for: a preset, the system's (the default) or the photo's (resolved by the
 /// window; here the system's stands in). The first preset when the system has none.

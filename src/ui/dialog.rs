@@ -8,9 +8,9 @@ use std::sync::{Arc, Mutex};
 struct Dialog { text: String, question: bool, answer: Arc<Mutex<bool>>, pal: theme::Palette }
 
 impl eframe::App for Dialog {
-    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
-        let p = self.pal;
-        egui::CentralPanel::default().frame(Frame::new().fill(p.surface).inner_margin(Margin::same(24))).show(ctx, |ui| {
+    fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+        let p = self.pal; let ctx = ui.ctx().clone();
+        egui::CentralPanel::default().frame(Frame::new().fill(p.surface).inner_margin(Margin::same(24))).show(ui, |ui| {
             ui.label(RichText::new("Wraith").font(FontId::new(20.0, medium())).color(p.accent));
             ui.add_space(8.0);
             ui.label(RichText::new(&self.text).color(p.text));
