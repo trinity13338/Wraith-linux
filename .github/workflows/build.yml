@@ -44,7 +44,7 @@ jobs:
       - name: The core accepts our configs and starts
         run: |
           mkdir core && python3 -I -c 'import glob, sys, zipfile; zipfile.ZipFile(glob.glob("dist/*.zip")[0]).extractall("core")'
-          chmod +x core/*/xray
+          chmod +x core/*/xray core/*/wraith
           WRAITH_TEST_XRAY="$(ls "$PWD"/core/*/xray)" cargo test --locked real_xray_accepts_generated_configs -- --nocapture
           WRAITH_TEST_XRAY="$(ls "$PWD"/core/*/xray)" cargo test --locked live_connect_starts_the_core -- --ignored --nocapture
 
