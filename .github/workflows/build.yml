@@ -1,0 +1,63 @@
+# Builds the Linux release files (Wraith-Linux-<version>-x64.zip and wraith-setup-<version>-x64) with
+# package.sh and keeps them as a workflow artifact, together with screens drawn by Mesa's software
+# Vulkan driver. The release itself is published by hand.
+name: Build Linux release files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # The oldest runner: the binary then starts on distributions with glibc 2.35 and newer.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libdbus-1-dev libvulkan1 mesa-vulkan-drivers fonts-noto-core fonts-noto-cjk
+
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Tests
+        run: cargo test --locked
+
+      - name: Screens on the software GPU
+        env:
+          WRAITH_SHOTS: ${{ github.workspace }}/shots
+          WRAITH_SHOT_ACCENT: lavender
+          WRAITH_SCENES: matrix:home,matrix:servers,rain:home,gradient:stats,gradient:settings,gradient:import,matrix:servers:press,matrix:servers:fling
+        run: |
+          mkdir -p shots
+          cargo test --locked --release render_glass -- --ignored --test-threads=1 --nocapture
+
+      - name: Release files
+        run: |
+          ./package.sh
+          cd dist && sha256sum Wraith-Linux-*.zip wraith-setup-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: The core accepts our configs
+        run: |
+          mkdir core && python3 -I -c 'import glob, sys, zipfile; zipfile.ZipFile(glob.glob("dist/*.zip")[0]).extractall("core")'
+          chmod +x core/*/xray
+          WRAITH_TEST_XRAY="$(ls "$PWD"/core/*/xray)" cargo test --locked real_xray_accepts_generated_configs -- --nocapture
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wraith-linux
+          path: |
+            dist/*.zip
+            dist/wraith-setup-*
+            dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: shots/*.png
+          if-no-files-found: ignore

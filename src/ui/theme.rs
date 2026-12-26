@@ -10,7 +10,7 @@ pub fn has_cjk() -> bool { CJK.load(Ordering::Relaxed) }
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct Palette {
-    pub bg: Color32, pub glass: Color32, pub glass_high: Color32, pub stroke: Color32,
+    pub bg: Color32, pub glass: Color32, pub glass_high: Color32, pub glass_tint: Color32, pub stroke: Color32,
     pub text: Color32, pub muted: Color32, pub faint: Color32,
     pub accent: Color32, pub on_accent: Color32, pub accent_soft: Color32,
     pub good: Color32, pub warn: Color32, pub bad: Color32,
@@ -56,8 +56,8 @@ pub fn palette(accent: Color32, amoled: bool) -> Palette {
     let on = if luminance(a) > 0.45 { lerp(a, Color32::BLACK, 0.82) } else { Color32::WHITE };
     Palette {
         bg: if amoled { Color32::BLACK } else { c(0x0B0A10) },
-        glass: argb(0xA6141219), glass_high: argb(0xCC1E1B26), stroke: argb(0x1AFFFFFF),
-        text: c(0xF5F2FA), muted: c(0xAAA5B8), faint: c(0x6E6A7A),
+        glass: argb(0xA6141219), glass_high: argb(0xCC1E1B26), glass_tint: c(0x6A6680), stroke: argb(0x1AFFFFFF),
+        text: c(0xF5F2FA), muted: c(0xC0BBCD), faint: c(0xA6A1B4),
         accent: a, on_accent: on, accent_soft: alpha(a, 0.18),
         good: c(0x7BE0A6), warn: c(0xFFCF7A), bad: c(0xFF8F8F),
         surface: c(0x16141C), surface_high: c(0x1E1B26), surface_highest: c(0x26222F), outline: c(0x4A4655),
@@ -129,7 +129,6 @@ pub fn medium() -> FontFamily { FontFamily::Name("semibold".into()) }
 pub fn icons() -> FontFamily { FontFamily::Name("icons".into()) }
 
 /// The desktop's UI font (+ its medium/semibold) and monospace font, found through fontconfig.
-/// Shared with the Liquid Glass live backdrop, whose off-screen copy must lay text out identically.
 pub fn fonts() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     let find = |pattern: &str| -> Option<(Vec<u8>, u32)> {
