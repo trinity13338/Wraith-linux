@@ -41,11 +41,12 @@ jobs:
           ./package.sh
           cd dist && sha256sum Wraith-Linux-*.zip wraith-setup-* > SHA256SUMS.txt && cat SHA256SUMS.txt
 
-      - name: The core accepts our configs
+      - name: The core accepts our configs and starts
         run: |
           mkdir core && python3 -I -c 'import glob, sys, zipfile; zipfile.ZipFile(glob.glob("dist/*.zip")[0]).extractall("core")'
           chmod +x core/*/xray
           WRAITH_TEST_XRAY="$(ls "$PWD"/core/*/xray)" cargo test --locked real_xray_accepts_generated_configs -- --nocapture
+          WRAITH_TEST_XRAY="$(ls "$PWD"/core/*/xray)" cargo test --locked live_connect_starts_the_core -- --ignored --nocapture
 
       - uses: actions/upload-artifact@v4
         with:

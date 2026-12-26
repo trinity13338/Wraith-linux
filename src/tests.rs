@@ -645,3 +645,36 @@ fn nav_lens_stretches_with_speed_up_to_a_limit() {
     assert_eq!(nav_rubber(50.0, 10.0, 90.0), 50.0);
     assert!(nav_rubber(1.0e9, 10.0, 90.0) <= 102.0 && nav_rubber(-1.0e9, 10.0, 90.0) >= -2.0);
 }
+
+/// The real connect path in system-proxy mode: the status changes on the call itself, the core comes up,
+/// and a config the core refuses is reported with the core's own words. Changes the desktop's proxy for a
+/// moment, so it is meant for CI.
+#[test]
+#[ignore]
+fn live_connect_starts_the_core() {
+    use crate::core::State;
+    use std::time::{Duration, Instant};
+    let Some(exe) = xray_exe() else { return };
+    let tmp = std::env::temp_dir().join(format!("wraith-live-{}", crate::util::random_hex(4))); std::fs::create_dir_all(&tmp).unwrap();
+    std::env::set_var("WRAITH_HOME", &tmp);
+    crate::store::init();
+    std::fs::copy(&exe, crate::util::app_dir().join("xray")).ok();
+    for f in ["geoip.dat", "geosite.dat"] { std::fs::copy(exe.parent().unwrap().join(f), crate::util::app_dir().join(f)).ok(); }
+    crate::store::update(|s| { s.set("tunnelMode", "proxy".into()); s.set("httpProxyPort", (crate::util::free_port() as i64).into()); s.set("proxyPort", (crate::util::free_port() as i64).into()); });
+    let wait = |started: Instant| { while crate::core::status().state == State::Connecting && started.elapsed() < Duration::from_secs(15) { std::thread::sleep(Duration::from_millis(5)); } (crate::core::status(), started.elapsed()) };
+
+    let started = Instant::now();
+    crate::core::connect(profile("vless://00948d0e-1437-0005-abfe-bb90bf6bc89a@127.0.0.1:9?type=tcp&security=none#local"));
+    assert!(crate::core::status().state == State::Connecting, "the click is answered at once");
+    let (status, took) = wait(started);
+    eprintln!("connected in {took:?}, error: {:?}", status.error);
+    assert!(status.state == State::Connected, "{}", status.error);
+
+    crate::store::update(|s| s.rules.push(json!({"kind": "geosite", "value": "no-such-list-anywhere", "action": "block", "enabled": true}).as_object().unwrap().clone()));
+    let started = Instant::now();
+    crate::core::connect(profile("vless://00948d0e-1437-0005-abfe-bb90bf6bc89a@127.0.0.1:9?type=tcp&security=none#broken"));
+    let (status, took) = wait(started);
+    eprintln!("refused in {took:?}: {}", status.error);
+    assert!(status.state == State::Off && status.error.to_lowercase().contains("xray"), "{}", status.error);
+    crate::core::shutdown();
+}
