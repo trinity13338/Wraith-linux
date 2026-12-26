@@ -48,6 +48,16 @@ jobs:
           WRAITH_TEST_XRAY="$(ls "$PWD"/core/*/xray)" cargo test --locked real_xray_accepts_generated_configs -- --nocapture
           WRAITH_TEST_XRAY="$(ls "$PWD"/core/*/xray)" cargo test --locked live_connect_starts_the_core -- --ignored --nocapture
 
+      - name: The window opens
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb imagemagick libx11-6 libxcursor1 libxrandr2 libxi6 libxkbcommon-x11-0 dbus-x11
+          export WRAITH_HOME="$PWD/window-home"; mkdir -p "$WRAITH_HOME"
+          xvfb-run -a -s "-screen 0 1200x1000x24" dbus-run-session -- sh -c '
+            core/*/wraith --page=settings > window.log 2>&1 & pid=$!
+            sleep 15; import -window root shots/window.png
+            if kill -0 $pid; then echo "still running"; kill $pid; else echo "exited"; cat window.log; exit 1; fi'
+          cat window.log
+
       - uses: actions/upload-artifact@v4
         with:
           name: wraith-linux
